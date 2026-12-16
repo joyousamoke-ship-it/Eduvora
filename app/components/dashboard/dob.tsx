@@ -39,9 +39,14 @@ export function DOBPicker({
         <Calendar
           mode="single"
           selected={value}
-          onSelect={onChange}
-        captionLayout="dropdown"
-     className="rounded-sm"/>
+          onSelect={(date) => {
+            // Noon keeps the same day when converted to UTC
+            date?.setHours(12, 0, 0, 0);
+            onChange(date);
+          }}
+          captionLayout="dropdown"
+          className="rounded-sm"
+        />
       </PopoverContent>
     </Popover>
   );

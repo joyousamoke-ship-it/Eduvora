@@ -12,14 +12,15 @@ export default async function SubjectsPage() {
 
   if (!user) redirect("/login");
 
-  const { count, error } = await supabase
-    .from("subjects")
-    .select("id", { count: "exact", head: true })
-    .eq("school_id", user.id);
+  const { data: school, error } = await supabase
+    .from("schools")
+    .select("setup_completed")
+    .eq("id", user.id)
+    .single();
 
-  if (error) throw new Error("Could not check subjects.");
+  if (error) throw new Error("Could not check school setup.");
 
-  if (count && count > 0) {
+  if (school?.setup_completed) {
     redirect("/dashboard");
   }
 
