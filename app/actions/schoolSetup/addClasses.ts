@@ -1,67 +1,41 @@
 "use server";
 
 import { getSchool } from "@/app/lib/db/schooldata";
-import { supabaseAdmin } from "@/app/lib/supabase/admin";
+import { createClient } from "@/app/lib/supabase/server";
 
 type CreateClassParams = {
   className: string[];
 };
 
-export async function createClasses(
-  params: CreateClassParams
-) {
+export async function createClasses({ className }: CreateClassParams) {
   try {
-    const { className } = params;
-
     const school = await getSchool();
+    if (!school) return { success: false, error: "School not found." };
 
-    if (!school) {
-      throw new Error("School not found");
+    const supabase = await createClient();
+    const { data: existing, error: readError } = await supabase
+      .from("classes")
+      .select("class_name")
+      .eq("school_id", school.id);
+    if (readError) throw readError;
+
+    const taken = new Set(existing.map((c) => c.class_name.toLowerCase()));
+    const rows = [];
+    for (const item of className) {
+      const name = item.trim();
+      if (!name || taken.has(name.toLowerCase())) continue;
+      taken.add(name.toLowerCase());
+      rows.push({ school_id: school.id, class_name: name });
     }
 
-    for (const classItem of className) {
-      const { data: classExist, error: classError } =
-        await supabaseAdmin
-          .from("classes")
-          .select("class_name")
-          .eq("school_id", school.id)
-          .ilike("class_name", classItem)
-          .maybeSingle();
-
-      if (classError) {
-        throw new Error(classError.message);
-      }
-
-      // Skip this class if it already exists
-      if (classExist) {
-        continue;
-      }
-
-      const { error: insertError } = await supabaseAdmin
-        .from("classes")
-        .insert({
-          school_id: school.id,
-          class_name: classItem,
-        });
-
-      if (insertError) {
-        throw new Error(insertError.message);
-      }
+    if (rows.length > 0) {
+      const { error } = await supabase.from("classes").insert(rows);
+      if (error) throw error;
     }
 
-    // This runs only after ALL classes have been processed
-    return {
-      success: true,
-    };
+    return { success: true };
   } catch (error) {
-    console.log("GENERAL ERROR", error);
-
-    return {
-      success: false,
-      error:
-        error instanceof Error
-          ? error.message
-          : "Unknown error",
-    };
+    console.error("createClasses failed", error);
+    return { success: false, error: "Could not save your classes." };
   }
 }

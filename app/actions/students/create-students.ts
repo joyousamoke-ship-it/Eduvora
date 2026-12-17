@@ -16,103 +16,85 @@ type CreateStudentParams = {
   parent_number: string;
 };
 
+const fail = (error: string) => ({ success: false as const, error });
+
 export async function createStudent(params: CreateStudentParams) {
   try {
-    // Only a logged-in school can add students, and only to itself
     const supabase = await createClient();
     const {
       data: { user },
     } = await supabase.auth.getUser();
+    if (!user) return fail("Please log in again.");
 
-    if (!user) {
-      throw new Error("You must be logged in.");
-    }
-
-    const { data: school, error: schoolError } = await supabase
+    // RLS only returns the caller's own school
+    const { data: school } = await supabase
       .from("schools")
-      .select("id, student_counter")
+      .select("id")
       .eq("id", user.id)
-      .single();
-
-    if (schoolError || !school || params.schoolId !== school.id) {
-      throw new Error("Not allowed.");
+      .maybeSingle();
+    if (!school || params.schoolId !== school.id) {
+      return fail("You are not allowed to add students.");
     }
 
-    const {
-      fullName,
-      className,
-      email,
-      password,
-      gender,
-      dob,
-      address,
-      parent_name,
-      parent_number,
-    } = params;
+    const fullName = String(params.fullName ?? "").trim();
+    const className = String(params.className ?? "").trim();
+    const email = String(params.email ?? "").trim();
+    const password = String(params.password ?? "");
+    if (!fullName || !className || !email) {
+      return fail("Name, class and email are required.");
+    }
+    if (password.length < 8) {
+      return fail("Password must be at least 8 characters.");
+    }
 
     const { data: authData, error: authError } =
       await supabaseAdmin.auth.admin.createUser({
         email,
         password,
         email_confirm: true,
-        user_metadata: {
+        user_metadata: { full_name: fullName, role: "student" },
+      });
+    if (authError || !authData.user) {
+      console.error("Create user failed", authError);
+      return fail(
+        authError?.code === "email_exists"
+          ? "That email is already in use."
+          : "Could not create the student login."
+      );
+    }
+
+    const { data: studentCode, error: codeError } = await supabaseAdmin.rpc(
+      "next_student_code",
+      { p_school: school.id }
+    );
+
+    const { error: studentError } = codeError
+      ? { error: codeError }
+      : await supabaseAdmin.from("students").insert({
+          id: authData.user.id,
+          school_id: school.id,
+          student_id: studentCode,
           full_name: fullName,
-          role: "student",
-        },
-      });
-
-    if (authError) {
-      throw new Error(authError.message);
-    }
-
-    if (!authData.user) {
-      throw new Error("Failed to create student");
-    }
-
-    const nextCounter = (school.student_counter ?? 0) + 1;
-    const studentCode = `STD-${String(nextCounter).padStart(4, "0")}`;
-
-    const { error: studentError } = await supabaseAdmin
-      .from("students")
-      .insert({
-        id: authData.user.id,
-        school_id: school.id,
-        student_id: studentCode,
-        full_name: fullName,
-        email,
-        class_name: className,
-        gender,
-        dob,
-        address,
-        parent_name,
-        parent_number,
-      });
+          email,
+          class_name: className,
+          gender: params.gender,
+          dob: params.dob || null,
+          address: params.address,
+          parent_name: params.parent_name,
+          parent_number: params.parent_number,
+        });
 
     if (studentError) {
-      // Remove the login account so it is not left orphaned
-      await supabaseAdmin.auth.admin.deleteUser(authData.user.id);
-      throw new Error(studentError.message);
+      console.error("Save student failed", studentError);
+      const { error: cleanupError } =
+        await supabaseAdmin.auth.admin.deleteUser(authData.user.id);
+      if (cleanupError) console.error("Cleanup failed", cleanupError);
+      return fail("Could not save the student. Please try again.");
     }
 
-    const { error: counterError } = await supabaseAdmin
-      .from("schools")
-      .update({ student_counter: nextCounter })
-      .eq("id", school.id);
-
-    if (counterError) {
-      throw new Error(counterError.message);
-    }
-
-    return {
-      success: true,
-      studentCode,
-    };
+    return { success: true as const, studentCode: studentCode as string };
   } catch (error) {
-    console.log("GENERAL ERROR", error);
-
-    return {
-      success: false,
-      error: error instanceof Error ? error.message : "Unknown error",
-    };
+    console.error("createStudent failed", error);
+    return fail("Something went wrong. Please try again.");
   }
 }
