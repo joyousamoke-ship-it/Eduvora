@@ -16,15 +16,14 @@ export default async function SubjectsPage() {
     .from("schools")
     .select("setup_completed")
     .eq("id", user.id)
-    .single();
+    .maybeSingle();
 
   if (error) throw new Error("Could not check school setup.");
-
-  if (school?.setup_completed) {
-    redirect("/dashboard");
-  }
+  if (!school) redirect("/no-access");
+  if (school.setup_completed) redirect("/dashboard");
 
   const classes = await getClasses();
+  if (classes.length === 0) redirect("/setup-account");
 
   return <SubjectSetup classes={classes} />;
 }
