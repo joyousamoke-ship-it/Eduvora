@@ -37,7 +37,7 @@ export async function createStudent(params: CreateStudentParams) {
     }
 
     const fullName = String(params.fullName ?? "").trim();
-    const className = String(params.className ?? "").trim();
+    const className = String(params.className ?? "");
     const email = String(params.email ?? "").trim();
     const password = String(params.password ?? "");
     if (!fullName || !className || !email) {
@@ -46,6 +46,16 @@ export async function createStudent(params: CreateStudentParams) {
     if (password.length < 8) {
       return fail("Password must be at least 8 characters.");
     }
+
+    // The class must be one of this school's classes
+    const { data: schoolClass, error: classError } = await supabase
+      .from("classes")
+      .select("id")
+      .eq("school_id", school.id)
+      .eq("class_name", className)
+      .maybeSingle();
+    if (classError) return fail("Could not check the class. Please try again.");
+    if (!schoolClass) return fail("Please choose a class from your school.");
 
     const { data: authData, error: authError } =
       await supabaseAdmin.auth.admin.createUser({
