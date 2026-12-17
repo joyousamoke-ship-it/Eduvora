@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { DOBPicker } from "../dob";
 import { GenderSelect } from "../gender";
+import { ClassSelect } from "../classselect";
 import { createStudent } from "@/app/actions/students/create-students";
 import { createClient } from "@/app/lib/client";
 
@@ -12,15 +13,12 @@ const EMPTY = { fullName: "", className: "", email: "", password: "", address: "
 
 const FIELDS: { key: keyof typeof EMPTY; label: string; type?: string; required?: boolean }[] = [
   { key: "fullName", label: "Student name", required: true },
-  { key: "className", label: "Class", required: true },
   { key: "email", label: "Student email", type: "email", required: true },
   { key: "password", label: "Student password (8+ characters)", type: "password", required: true },
   { key: "address", label: "Home address" },
   { key: "parent_name", label: "Parent name" },
   { key: "parent_number", label: "Parent number", type: "tel" },
 ];
-
-const inputClass = "mt-1 w-full border p-2 rounded bg-white user-invalid:border-red-500";
 
 export default function AddStudents({
   schoolId,
@@ -54,9 +52,16 @@ export default function AddStudents({
     loadClasses().catch(() => setClassError(true));
   }, [schoolId]);
 
+  const update = (key: keyof typeof EMPTY, value: string) =>
+    setValues((prev) => ({ ...prev, [key]: value }));
+
   async function handleSubmit(e: FormEvent) {
     e.preventDefault();
     if (loading) return;
+    if (!values.className) {
+      toast.error("Please select a class.");
+      return;
+    }
     setLoading(true);
     onPendingChange?.(true);
 
@@ -84,8 +89,13 @@ export default function AddStudents({
     }
   }
 
-  const update = (key: keyof typeof EMPTY, value: string) =>
-    setValues((prev) => ({ ...prev, [key]: value }));
+  const classPlaceholder = classError
+    ? "Could not load classes"
+    : classes === null
+      ? "Loading classes..."
+      : classes.length === 0
+        ? "No classes yet"
+        : "Select class";
 
   return (
     <form onSubmit={handleSubmit} aria-busy={loading} className="max-h-[70vh] overflow-y-auto p-1">
@@ -94,42 +104,23 @@ export default function AddStudents({
           <label key={field.key} className="block text-sm text-slate-700">
             {field.label}
             {field.required && <span className="text-red-500"> *</span>}
-            {field.key === "className" ? (
-              <select
-                required
-                disabled={!classes?.length}
-                value={values.className}
-                onChange={(e) => update("className", e.target.value)}
-                className={inputClass}
-              >
-                <option value="">
-                  {classError
-                    ? "Could not load classes"
-                    : classes === null
-                      ? "Loading classes..."
-                      : classes.length === 0
-                        ? "No classes yet"
-                        : "Select a class"}
-                </option>
-                {classes?.map((name) => (
-                  <option key={name} value={name}>
-                    {name}
-                  </option>
-                ))}
-              </select>
-            ) : (
-              <input
-                type={field.type ?? "text"}
-                required={field.required}
-                minLength={field.key === "password" ? 8 : undefined}
-                value={values[field.key]}
-                onChange={(e) => update(field.key, e.target.value)}
-                className={inputClass}
-              />
-            )}
+            <input
+              type={field.type ?? "text"}
+              required={field.required}
+              minLength={field.key === "password" ? 8 : undefined}
+              value={values[field.key]}
+              onChange={(e) => update(field.key, e.target.value)}
+              className="mt-1 w-full border p-2 rounded user-invalid:border-red-500"
+            />
           </label>
         ))}
 
+        <ClassSelect
+          value={values.className}
+          onChange={(value) => update("className", value)}
+          classes={classes ?? []}
+          placeholder={classPlaceholder}
+        />
         {classError && (
           <p role="alert" className="text-sm text-red-500">
             Close this window and open it again to retry.
