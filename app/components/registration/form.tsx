@@ -9,8 +9,14 @@ import { RegisterSchema, type RegisterType } from "@/app/lib/validations/registe
 const inputClass =
   "w-full rounded-xl border border-slate-200 bg-white px-4 py-3 text-slate-900 outline-none placeholder:text-gray-400 focus:border-[#4F46E5] focus:ring-2 focus:ring-indigo-200 aria-invalid:border-red-500";
 
+const FIELDS = [
+  { key: "name", type: "text", label: "School name" },
+  { key: "email", type: "email", label: "Email address" },
+  { key: "password", type: "password", label: "Password" },
+  { key: "confirm", type: "password", label: "Confirm password" },
+] as const;
+
 export function RegisterForm() {
-  const [role, setRole] = useState<"school" | "private tutor">("school");
   const [values, setValues] = useState({ name: "", email: "", password: "", confirm: "" });
   const [errors, setErrors] = useState<Partial<Record<keyof RegisterType | "confirm", string[]>>>({});
   const [loading, setLoading] = useState(false);
@@ -37,7 +43,7 @@ export function RegisterForm() {
       const { error } = await createClient().auth.signUp({
         email: values.email,
         password: values.password,
-        options: { data: { full_name: values.name, school_name: values.name, role } },
+        options: { data: { full_name: values.name, school_name: values.name, role: "school" } },
       });
       if (error) {
         toast.error(
@@ -56,34 +62,10 @@ export function RegisterForm() {
     }
   }
 
-  const fields = [
-    { key: "name", type: "text", label: role === "school" ? "School name" : "Full name" },
-    { key: "email", type: "email", label: "Email address" },
-    { key: "password", type: "password", label: "Password" },
-    { key: "confirm", type: "password", label: "Confirm password" },
-  ] as const;
-
   return (
     <div className="w-full max-w-md rounded-2xl border border-white/40 bg-white p-6 shadow-sm">
-      <div className="flex rounded-xl bg-slate-100 p-1">
-        {(["school", "private tutor"] as const).map((option) => (
-          <button
-            key={option}
-            type="button"
-            aria-pressed={role === option}
-            disabled={loading}
-            onClick={() => setRole(option)}
-            className={`flex-1 cursor-pointer rounded-lg px-3 py-2 text-sm capitalize transition ${
-              role === option ? "bg-white text-slate-900 shadow-sm" : "text-slate-500 hover:text-slate-900"
-            }`}
-          >
-            {option}
-          </button>
-        ))}
-      </div>
-
-      <form noValidate onSubmit={handleRegister} className="mt-6 space-y-4">
-        {fields.map(({ key, type, label }) => (
+      <form noValidate onSubmit={handleRegister} className="space-y-4">
+        {FIELDS.map(({ key, type, label }) => (
           <div key={key}>
             <input
               type={type}
@@ -111,7 +93,7 @@ export function RegisterForm() {
           {loading && (
             <span className="h-4 w-4 animate-spin rounded-full border-2 border-white border-t-transparent" />
           )}
-          {loading ? "Creating..." : "Create Account"}
+          {loading ? "Creating..." : "Create School Account"}
         </button>
       </form>
 
