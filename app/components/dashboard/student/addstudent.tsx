@@ -1,187 +1,144 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState, type FormEvent } from "react";
+import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { DOBPicker } from "../dob";
 import { GenderSelect } from "../gender";
+import { ClassSelect } from "../classselect";
 import { createStudent } from "@/app/actions/students/create-students";
+import { createClient } from "@/app/lib/client";
+
+const EMPTY = { fullName: "", className: "", email: "", password: "", address: "", parent_name: "", parent_number: "" };
+
+const FIELDS: { key: keyof typeof EMPTY; label: string; type?: string; required?: boolean }[] = [
+  { key: "fullName", label: "Student name", required: true },
+  { key: "email", label: "Student email", type: "email", required: true },
+  { key: "password", label: "Student password (8+ characters)", type: "password", required: true },
+  { key: "address", label: "Home address" },
+  { key: "parent_name", label: "Parent name" },
+  { key: "parent_number", label: "Parent number", type: "tel" },
+];
+
 export default function AddStudents({
   schoolId,
+  onPendingChange,
 }: {
   schoolId: string;
+  onPendingChange?: (pending: boolean) => void;
 }) {
+  const [values, setValues] = useState(EMPTY);
   const [dob, setDob] = useState<Date | undefined>();
   const [gender, setGender] = useState("");
-
-  const [fullName, setFullName] = useState("");
-  const [className, setClassName] = useState("");
-  const [email, setEmail] = useState("");
-  const [password, setPassword] = useState("");
-  const [address, setAddress] = useState("");
-  const [parent_name, setParent_name] = useState("");
-  const [parent_number, setParent_number] = useState("");
-
   const [loading, setLoading] = useState(false);
+  // null while loading
+  const [classes, setClasses] = useState<string[] | null>(null);
+  const [classError, setClassError] = useState(false);
+  const router = useRouter();
 
-  async function handleAddStudent() {
+  useEffect(() => {
+    async function loadClasses() {
+      const { data, error } = await createClient()
+        .from("classes")
+        .select("class_name")
+        .eq("school_id", schoolId);
+      if (error) throw error;
+      setClasses(
+        data
+          .map((c) => c.class_name as string)
+          .sort((a, b) => a.localeCompare(b, undefined, { numeric: true }))
+      );
+    }
+    loadClasses().catch(() => setClassError(true));
+  }, [schoolId]);
+
+  const update = (key: keyof typeof EMPTY, value: string) =>
+    setValues((prev) => ({ ...prev, [key]: value }));
+
+  async function handleSubmit(e: FormEvent) {
+    e.preventDefault();
+    if (loading) return;
+    if (!values.className) {
+      toast.error("Please select a class.");
+      return;
+    }
+    setLoading(true);
+    onPendingChange?.(true);
+
     try {
-      setLoading(true);
-
-      const dobString =
-        dob?.toISOString().split("T")[0];
-
       const result = await createStudent({
         schoolId,
-        fullName,
-        className,
-        email,
-        password,
+        ...values,
         gender,
-        dob: dobString,
-        address,
-        parent_name,
-        parent_number,
+        dob: dob?.toISOString().split("T")[0],
       });
-
-
-if (!result.success) {
- toast.error(result.error);
- return;
-}
-      toast.success(
-        `Student created successfully (${result.studentCode})`
-      );
-
-      setFullName("");
-      setClassName("");
+      if (!result.success) {
+        toast.error(result.error);
+        return;
+      }
+      toast.success(`Student created successfully (${result.studentCode})`);
+      setValues(EMPTY);
       setGender("");
       setDob(undefined);
-      setEmail("");
-      setPassword("");
-      setAddress("");
-      setParent_name("");
-      setParent_number("");
-    } catch (error) {
-      toast.error(
-        error instanceof Error
-          ? error.message
-          : "Something went wrong"
-      );
+      router.refresh();
+    } catch {
+      toast.error("Could not reach the server. Please try again.");
     } finally {
       setLoading(false);
+      onPendingChange?.(false);
     }
   }
 
+  const classPlaceholder = classError
+    ? "Could not load classes"
+    : classes === null
+      ? "Loading classes..."
+      : classes.length === 0
+        ? "No classes yet"
+        : "Select class";
+
   return (
-    <form className="space-y-4">
-      <div>
-        <input
-          value={fullName}
-          onChange={(e) =>
-            setFullName(e.target.value)
-          }
-          type="text"
-          placeholder="Student Name"
-          className="w-full border p-2 rounded placeholder:text-gray-400"
+    <form onSubmit={handleSubmit} aria-busy={loading} className="max-h-[70vh] overflow-y-auto p-1">
+      <fieldset disabled={loading} className="space-y-4">
+        {FIELDS.map((field) => (
+          <label key={field.key} className="block text-sm text-slate-700">
+            {field.label}
+            {field.required && <span className="text-red-500"> *</span>}
+            <input
+              type={field.type ?? "text"}
+              required={field.required}
+              minLength={field.key === "password" ? 8 : undefined}
+              value={values[field.key]}
+              onChange={(e) => update(field.key, e.target.value)}
+              className="mt-1 w-full border p-2 rounded user-invalid:border-red-500"
+            />
+          </label>
+        ))}
+
+        <ClassSelect
+          value={values.className}
+          onChange={(value) => update("className", value)}
+          classes={classes ?? []}
+          placeholder={classPlaceholder}
         />
-      </div>
-
-      <div>
-        <input
-          value={className}
-          onChange={(e) =>
-            setClassName(e.target.value)
-          }
-          type="text"
-          placeholder="Class"
-          className="w-full border p-2 rounded placeholder:text-gray-400"
-        />
-      </div>
-
-      <GenderSelect
-        value={gender}
-        onChange={setGender}
-      />
-
-      <DOBPicker
-        value={dob}
-        onChange={setDob}
-      />
-
-      <div>
-        <input
-          value={email}
-          onChange={(e) =>
-            setEmail(e.target.value)
-          }
-          type="email"
-          placeholder="Student Email"
-          className="w-full border p-2 rounded placeholder:text-gray-400"
-        />
-      </div>
-
-      <div>
-        <input
-          value={password}
-          onChange={(e) =>
-            setPassword(e.target.value)
-          }
-          type="password"
-          placeholder="Student Password"
-          className="w-full border p-2 rounded placeholder:text-gray-400"
-        />
-      </div>
-
-      <div>
-        <input
-          value={address}
-          onChange={(e) =>
-            setAddress(e.target.value)
-          }
-          type="text"
-          placeholder="Home Address"
-          className="w-full border p-2 rounded placeholder:text-gray-400"
-        />
-      </div>
-
-      <div>
-        <input
-          value={parent_name}
-          onChange={(e) =>
-            setParent_name(e.target.value)
-          }
-          type="text"
-          placeholder="Parent Name"
-          className="w-full border p-2 rounded placeholder:text-gray-400"
-        />
-      </div>
-
-      <div>
-        <input
-          value={parent_number}
-          onChange={(e) =>
-            setParent_number(e.target.value)
-          }
-          type="tel"
-          placeholder="Parent Number"
-          className="w-full border p-2 rounded placeholder:text-gray-400"
-        />
-      </div>
-
-      <button
-        type="button"
-        onClick={handleAddStudent}
-        disabled={loading}
-        className="w-full bg-indigo-600 text-white p-2 rounded disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2"
-      >
-        {loading && (
-          <div className="h-4 w-4 animate-spin rounded-full border-2 border-white border-t-transparent" />
+        {classError && (
+          <p role="alert" className="text-sm text-red-500">
+            Close this window and open it again to retry.
+          </p>
         )}
 
-        {loading
-          ? "Adding Student..."
-          : "Add Student"}
-      </button>
+        <GenderSelect value={gender} onChange={setGender} />
+        <DOBPicker value={dob} onChange={setDob} />
+
+        <button
+          type="submit"
+          disabled={!classes?.length}
+          className="w-full bg-indigo-600 text-white p-2 rounded disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2"
+        >
+          {loading && <span className="h-4 w-4 animate-spin rounded-full border-2 border-white border-t-transparent" />}
+          {loading ? "Adding Student..." : "Add Student"}
+        </button>
+      </fieldset>
     </form>
   );
 }

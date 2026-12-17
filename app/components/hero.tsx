@@ -1,137 +1,74 @@
 import Link from "next/link";
+import { BookOpen, GraduationCap, School } from "lucide-react";
 
-export default function Hero(){
-    return(
-        <section
-  className={`relative overflow-hidden
-  bg-[#F8FAFC] px-4 py-20
-  sm:px-6 sm:py-6
-  lg:px-10 lg:py-10`}
->
-  <div
-    className={`mx-auto grid max-w-7xl
-    items-center gap-14
-    lg:grid-cols-2`}
-  >
-    <div
-      className={`flex flex-col
-      items-start justify-center`}
-    >
-      <div
-        className={`mb-6 rounded-full
-        border border-indigo-100
-        bg-indigo-50 px-4 py-2
-        text-sm font-medium text-indigo-700`}
-      >
-        Modern Academic Management Platform
-      </div>
+const stats = [
+  { label: "Active Students", value: "12,540", card: "bg-[#6f6cca]/15", text: "text-[#55519f]" },
+  { label: "Assessments Completed", value: "48,320", card: "bg-[#ca5597]/15", text: "text-[#a23f76]" },
+  { label: "Institutions", value: "120+", card: "bg-[#5ad624]/15", text: "text-[#357f15]" },
+  { label: "Average Performance", value: "87%", card: "bg-[#cdba4d]/20", text: "text-[#7d7023]" },
+];
 
-      <h1
-        className={`max-w-xl text-4xl
-        font-bold leading-tight tracking-tight
-        text-slate-900
-        sm:text-3xl
-        lg:text-5xl`}
-      >
-        Streamline Learning,
-        Assessments & Academic Workflow
-      </h1>
+const features = [
+  { icon: School, title: "Guided school setup", body: "Choose your school type and create your classes in a few steps." },
+  { icon: BookOpen, title: "Subjects per class", body: "Organise the subjects taught in each class." },
+  { icon: GraduationCap, title: "Student records", body: "Add students with their class and parent contact details." },
+];
 
-      <p
-        className={`mt-6 max-w-lg
-        text-base leading-8 text-slate-600
-        sm:text-lg`}
-      >
-        Eduvora helps schools and training institutions
-        manage assessments, monitor performance,
-        and simplify academic operations from one
-        modern platform.
-      </p>
+export default function Hero() {
+  return (
+    <>
+      <section className="bg-gradient-to-b from-indigo-50 to-[#F8FAFC] px-4 py-16 sm:px-6 lg:px-10 lg:py-24">
+        <div className="mx-auto grid max-w-7xl items-center gap-12 lg:grid-cols-2">
+          <div className="text-center lg:text-left">
+            <p className="mb-6 inline-block rounded-full border border-indigo-100 bg-white px-4 py-2 text-sm font-medium text-indigo-700">
+              Modern Academic Management Platform
+            </p>
+            <h1 className="text-4xl font-bold leading-tight tracking-tight text-slate-900 sm:text-5xl">
+              Streamline Learning, Assessments &amp; <span className="text-indigo-700">Academic Workflow</span>
+            </h1>
+            <p className="mx-auto mt-6 max-w-lg text-base leading-8 text-slate-600 sm:text-lg lg:mx-0">
+              Eduvora helps schools and training institutions manage assessments, monitor performance, and simplify academic operations from one modern platform.
+            </p>
+            <div className="mt-8 flex flex-col gap-4 sm:flex-row sm:justify-center lg:justify-start">
+              <Link href="/register" className="rounded-2xl bg-indigo-700 px-7 py-4 text-sm font-semibold text-white shadow-lg shadow-indigo-200 transition hover:bg-[#4338CA] active:scale-95">
+                Get Started
+              </Link>
+              <a href="#features" className="rounded-2xl border border-slate-300 bg-white px-7 py-4 text-sm font-semibold text-slate-700 transition hover:border-[#4F46E5] hover:text-[#4F46E5]">
+                See Features
+              </a>
+            </div>
+          </div>
 
-      <div
-        className={`mt-10 flex flex-col gap-4
-        sm:flex-row`}
-      >
-        <Link href="/register"
-          className={`rounded-2xl bg-indigo-700
-          px-7 py-4 text-sm font-semibold
-          text-white shadow-lg shadow-indigo-200
-          transition-all duration-300
-          hover:bg-[#4338CA]
-          active:scale-95`}
-        >
-          Get Started
-        </Link>
+          <div className="mx-auto w-full max-w-xl rounded-[28px] border border-slate-200 bg-white p-4 shadow-2xl shadow-indigo-100 sm:p-6">
+            <div className="grid grid-cols-2 gap-3 sm:gap-5">
+              {stats.map((stat) => (
+                <div key={stat.label} className={`rounded-2xl p-4 sm:p-5 ${stat.card}`}>
+                  <p className="text-sm font-medium text-black/70">{stat.label}</p>
+                  <p className={`mt-2 text-2xl font-bold sm:text-3xl ${stat.text}`}>{stat.value}</p>
+                </div>
+              ))}
+            </div>
+            <p className="mt-4 text-center text-xs text-slate-500">Sample data for illustration</p>
+          </div>
+        </div>
+      </section>
 
-       <Link href="/register"
-          className={`rounded-2xl border
-          border-slate-300 bg-white
-          px-7 py-4 text-sm font-semibold
-          text-slate-700 transition-all duration-300
-          hover:border-[#4F46E5]
-          hover:text-[#4F46E5]
-          active:scale-95`}
-        >
-          Book Demo
-        </Link>
-      </div>
-    </div>
-
-    <div
-      className={`relative mx-auto w-full
-      max-w-xl rounded-[28px]
-      border border-slate-200 bg-white
-      p-4 shadow-2xl shadow-slate-200/60`}
-    >
-
-
-   <div className="grid gap-10 p-5 sm:grid-cols-2">
-  {/* Card 1 */}
-  <div className="rounded-2xl border border-white/20 bg-[#6f6cca]/20 p-5">
-    <p className="text-sm font-medium text-black/70">
-      Active Students
-    </p>
-
-    <h2 className="mt-2 text-3xl font-bold text-[#6f6cca]">
-      12,540
-    </h2>
-  </div>
-
-  {/* Card 2 */}
-  <div className="rounded-2xl border border-white/20 bg-[#ca5597]/20 p-5">
-    <p className="text-sm font-medium text-black/70">
-      Assessments Completed
-    </p>
-
-    <h2 className="mt-2 text-3xl font-bold text-[#ca5597]">
-      48,320
-    </h2>
-  </div>
-
-  {/* Card 3 */}
-  <div className="rounded-2xl border border-white/20 bg-[#5ad624]/20 p-5">
-    <p className="text-sm font-medium text-black/70">
-      Institutions
-    </p>
-
-    <h2 className="mt-2 text-3xl font-bold text-[#5ad624]">
-      120+
-    </h2>
-  </div>
-
-  {/* Card 4 */}
-  <div className="rounded-2xl border border-white/20 bg-[#cdba4d]/20 p-5">
-    <p className="text-sm font-medium text-black/70">
-      Average Performance
-    </p>
-
-    <h2 className="mt-2 text-3xl font-bold text-[#cdba4d]">
-      87%
-    </h2>
-  </div>
-</div>
-    </div>
-  </div>
-</section>
-    )
+      <section id="features" className="scroll-mt-20 bg-white px-4 py-16 sm:px-6 lg:px-10">
+        <div className="mx-auto max-w-7xl">
+          <h2 className="text-center text-3xl font-bold tracking-tight text-slate-900">Set up your school with ease</h2>
+          <div className="mt-10 grid gap-6 md:grid-cols-3">
+            {features.map(({ icon: Icon, title, body }) => (
+              <div key={title} className="rounded-3xl border border-slate-200 bg-[#F8FAFC] p-6 transition hover:-translate-y-1 hover:shadow-lg">
+                <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-indigo-100 text-indigo-700">
+                  <Icon size={22} aria-hidden />
+                </div>
+                <h3 className="mt-4 text-lg font-semibold text-slate-900">{title}</h3>
+                <p className="mt-2 text-slate-600">{body}</p>
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
+    </>
+  );
 }

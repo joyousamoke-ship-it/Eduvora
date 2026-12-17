@@ -12,18 +12,18 @@ export default async function SubjectsPage() {
 
   if (!user) redirect("/login");
 
-  const { count, error } = await supabase
-    .from("subjects")
-    .select("id", { count: "exact", head: true })
-    .eq("school_id", user.id);
+  const { data: school, error } = await supabase
+    .from("schools")
+    .select("setup_completed")
+    .eq("id", user.id)
+    .maybeSingle();
 
-  if (error) throw new Error("Could not check subjects.");
-
-  if (count && count > 0) {
-    redirect("/dashboard");
-  }
+  if (error) throw new Error("Could not check school setup.");
+  if (!school) redirect("/no-access");
+  if (school.setup_completed) redirect("/dashboard");
 
   const classes = await getClasses();
+  if (classes.length === 0) redirect("/setup-account");
 
   return <SubjectSetup classes={classes} />;
 }
