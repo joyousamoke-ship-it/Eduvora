@@ -7,24 +7,9 @@ import { DOBPicker } from "../dob";
 import { GenderSelect } from "../gender";
 import { createStudent } from "@/app/actions/students/create-students";
 
-const inputClass = "w-full border p-2 rounded placeholder:text-gray-400";
+const EMPTY = { fullName: "", className: "", email: "", password: "", address: "", parent_name: "", parent_number: "" };
 
-const EMPTY = {
-  fullName: "",
-  className: "",
-  email: "",
-  password: "",
-  address: "",
-  parent_name: "",
-  parent_number: "",
-};
-
-const FIELDS: {
-  key: keyof typeof EMPTY;
-  label: string;
-  type?: string;
-  required?: boolean;
-}[] = [
+const FIELDS: { key: keyof typeof EMPTY; label: string; type?: string; required?: boolean }[] = [
   { key: "fullName", label: "Student name", required: true },
   { key: "className", label: "Class", required: true },
   { key: "email", label: "Student email", type: "email", required: true },
@@ -34,7 +19,13 @@ const FIELDS: {
   { key: "parent_number", label: "Parent number", type: "tel" },
 ];
 
-export default function AddStudents({ schoolId }: { schoolId: string }) {
+export default function AddStudents({
+  schoolId,
+  onPendingChange,
+}: {
+  schoolId: string;
+  onPendingChange?: (pending: boolean) => void;
+}) {
   const [values, setValues] = useState(EMPTY);
   const [dob, setDob] = useState<Date | undefined>();
   const [gender, setGender] = useState("");
@@ -45,6 +36,7 @@ export default function AddStudents({ schoolId }: { schoolId: string }) {
     e.preventDefault();
     if (loading) return;
     setLoading(true);
+    onPendingChange?.(true);
 
     try {
       const result = await createStudent({
@@ -53,12 +45,10 @@ export default function AddStudents({ schoolId }: { schoolId: string }) {
         gender,
         dob: dob?.toISOString().split("T")[0],
       });
-
       if (!result.success) {
         toast.error(result.error);
         return;
       }
-
       toast.success(`Student created successfully (${result.studentCode})`);
       setValues(EMPTY);
       setGender("");
@@ -68,41 +58,39 @@ export default function AddStudents({ schoolId }: { schoolId: string }) {
       toast.error("Could not reach the server. Please try again.");
     } finally {
       setLoading(false);
+      onPendingChange?.(false);
     }
   }
 
   return (
-    <form onSubmit={handleSubmit} className="max-h-[70vh] space-y-4 overflow-y-auto p-1">
-      {FIELDS.map((field) => (
-        <label key={field.key} className="block text-sm text-slate-700">
-          {field.label}
-          {field.required && <span className="text-red-500"> *</span>}
-          <input
-            type={field.type ?? "text"}
-            required={field.required}
-            minLength={field.key === "password" ? 8 : undefined}
-            value={values[field.key]}
-            onChange={(e) =>
-              setValues((prev) => ({ ...prev, [field.key]: e.target.value }))
-            }
-            className={`mt-1 ${inputClass} user-invalid:border-red-500`}
-          />
-        </label>
-      ))}
+    <form onSubmit={handleSubmit} aria-busy={loading} className="max-h-[70vh] overflow-y-auto p-1">
+      <fieldset disabled={loading} className="space-y-4">
+        {FIELDS.map((field) => (
+          <label key={field.key} className="block text-sm text-slate-700">
+            {field.label}
+            {field.required && <span className="text-red-500"> *</span>}
+            <input
+              type={field.type ?? "text"}
+              required={field.required}
+              minLength={field.key === "password" ? 8 : undefined}
+              value={values[field.key]}
+              onChange={(e) => setValues((prev) => ({ ...prev, [field.key]: e.target.value }))}
+              className="mt-1 w-full border p-2 rounded user-invalid:border-red-500"
+            />
+          </label>
+        ))}
 
-      <GenderSelect value={gender} onChange={setGender} />
-      <DOBPicker value={dob} onChange={setDob} />
+        <GenderSelect value={gender} onChange={setGender} />
+        <DOBPicker value={dob} onChange={setDob} />
 
-      <button
-        type="submit"
-        disabled={loading}
-        className="w-full bg-indigo-600 text-white p-2 rounded disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2"
-      >
-        {loading && (
-          <div className="h-4 w-4 animate-spin rounded-full border-2 border-white border-t-transparent" />
-        )}
-        {loading ? "Adding Student..." : "Add Student"}
-      </button>
+        <button
+          type="submit"
+          className="w-full bg-indigo-600 text-white p-2 rounded disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2"
+        >
+          {loading && <span className="h-4 w-4 animate-spin rounded-full border-2 border-white border-t-transparent" />}
+          {loading ? "Adding Student..." : "Add Student"}
+        </button>
+      </fieldset>
     </form>
   );
 }
