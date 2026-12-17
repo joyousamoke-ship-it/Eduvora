@@ -1,8 +1,7 @@
 "use client";
 
-import { useMemo, useState } from "react";
-import { getSchool } from "../lib/db/schooldata";
-import { redirect } from "next/navigation";
+import { useEffect, useMemo, useState } from "react";
+import { toast } from "sonner";
 import { createClient } from "../lib/client";
 import { createClasses } from "../actions/schoolSetup/addClasses";
 import { useRouter } from "next/navigation";
@@ -29,10 +28,8 @@ const SCHOOL_CLASSES = {
 export default function SetupAcc() {
   const [schoolTypes, setSchoolTypes] = useState<string[]>([]);
   const [selectedClasses, setSelectedClasses] = useState<string[]>([]);
-  const [subjects, setSubjects] = useState<string[]>([]);
 
   const [customClass, setCustomClass] = useState("");
-  const [subjectInput, setSubjectInput] = useState("");
 const[loading,setLoading]= useState<boolean|undefined>();
 const router=useRouter();
   const availableClasses = useMemo(() => {
@@ -69,55 +66,39 @@ const router=useRouter();
     setCustomClass("");
   }
 
-  function addSubject() {
-    const value = subjectInput.trim();
-    if (!value) return;
-
-    if (!subjects.includes(value)) {
-      setSubjects((prev) => [...prev, value]);
-    }
-
-    setSubjectInput("");
-  }
-
-  function removeSubject(subject: string) {
-    setSubjects((prev) =>
-      prev.filter((item) => item !== subject)
-    );
-  }
-
   function removeClass(className: string) {
     setSelectedClasses((prev) =>
       prev.filter((item) => item !== className)
     );
   }
 
-  async function handleCompleteSetup() {
-    console.log({
-      schoolTypes,
-      classes: selectedClasses,
-      subjects,
-    });
-  }
+  // Check once on load: logged-out users and finished schools leave this page
+  useEffect(() => {
+    async function checkSchool() {
+      const supabase = createClient();
 
-async function getSchoolData(){
-  const supabase = await createClient();
-  
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+      const {
+        data: { user },
+      } = await supabase.auth.getUser();
 
-  if (!user) return null;
-  const { data: school } = await supabase
-  .from("schools")
-  .select("*")
-  .eq("id", user?.id)
-  .single();
+      if (!user) {
+        router.replace("/login");
+        return;
+      }
 
-if (school.setup_completed){
-  redirect("dashboard");
-}
-}
+      const { data: school } = await supabase
+        .from("schools")
+        .select("setup_completed")
+        .eq("id", user.id)
+        .single();
+
+      if (school?.setup_completed) {
+        router.replace("/dashboard");
+      }
+    }
+
+    checkSchool();
+  }, [router]);
 
 async function handleSubjectComplete() {
   setLoading(true);
@@ -129,10 +110,10 @@ async function handleSubjectComplete() {
   if (result?.success) {
     router.push("/setup-account/subjects");
   } else {
+    toast.error("Could not save your classes. Please try again.");
     setLoading(false);
   }
 }
-getSchoolData();
   return (
     <div className="min-h-screen bg-indigo-50 flex justify-center px-4 py-12">
       <div className="w-full max-w-3xl space-y-10">

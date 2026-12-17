@@ -25,9 +25,6 @@ export function LoginForm(){
           toast.error(error.message);
           return;
         }
-    const {
-  data: { session },
-} = await supabase.auth.getSession();
 
        toast.success("Login Successful")
        router.push("/dashboard");
@@ -46,7 +43,13 @@ export function LoginForm(){
   <div className="w-full max-w-md mt-6 rounded-2xl border border-white/40 bg-white p-6 shadow-sm">
 
         
-        <form className="mt-6 space-y-4">
+        <form
+          className="mt-6 space-y-4"
+          onSubmit={(e) => {
+            e.preventDefault();
+            handleLogin();
+          }}
+        >
 
      
          
@@ -69,8 +72,7 @@ export function LoginForm(){
 
        
     <button
-  onClick={handleLogin}
-  type="button"
+  type="submit"
   disabled={loading}
   className="w-full rounded-xl cursor-pointer bg-indigo-700 py-3 font-medium text-white transition disabled:opacity-50 flex items-center justify-center gap-2"
 >

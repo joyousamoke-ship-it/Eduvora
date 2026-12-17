@@ -41,7 +41,7 @@ export function QuickAccess({schoolId}:{schoolId:string}){
 
         <DialogContent className="sm:max-w-[500px]">
           <DialogHeader>
-            <DialogTitle>Add New Student</DialogTitle>
+            <DialogTitle>Add New Teacher</DialogTitle>
           </DialogHeader>
 
           <AddTeachers />

@@ -1,4 +1,3 @@
-
 "use server";
 
 import { createClient } from "@/app/lib/supabase/server";
@@ -12,6 +11,13 @@ type SaveResult = {
   success: boolean;
   message: string;
 };
+
+// Remove duplicates ignoring case, but keep the typed capitalisation
+function uniqueNames(names: string[]) {
+  return [
+    ...new Map(names.map((name) => [name.toLowerCase(), name])).values(),
+  ];
+}
 
 export async function saveClassSubjects(
   assignments: ClassSubjectInput[]
@@ -49,14 +55,9 @@ export async function saveClassSubjects(
   const cleanedAssignments = assignments
     .map((assignment) => ({
       classId: assignment.classId,
-      subjects: [
-        ...new Set(
-          assignment.subjects
-            .map((name) => name.trim())
-            .filter(Boolean)
-            .map((name) => name.toLowerCase())
-        ),
-      ],
+      subjects: uniqueNames(
+        assignment.subjects.map((name) => name.trim()).filter(Boolean)
+      ),
     }))
     .filter((assignment) => assignment.subjects.length > 0);
 
@@ -86,11 +87,9 @@ export async function saveClassSubjects(
   }
 
   // 5. Collect all unique subject names
-  const allSubjectNames = [
-    ...new Set(
-      cleanedAssignments.flatMap((item) => item.subjects)
-    ),
-  ];
+  const allSubjectNames = uniqueNames(
+    cleanedAssignments.flatMap((item) => item.subjects)
+  );
 
   // 6. Fetch subjects already belonging to this school
   const { data: existingSubjects, error: subjectsError } =
@@ -115,7 +114,7 @@ export async function saveClassSubjects(
 
   // 7. Insert subjects that do not already exist
   const newSubjectNames = allSubjectNames.filter(
-    (name) => !subjectMap.has(name)
+    (name) => !subjectMap.has(name.toLowerCase())
   );
 
   if (newSubjectNames.length > 0) {
@@ -173,7 +172,7 @@ export async function saveClassSubjects(
       assignment.subjects
         .map((name) => ({
           class_id: assignment.classId,
-          subject_id: subjectMap.get(name)!,
+          subject_id: subjectMap.get(name.toLowerCase())!,
         }))
         .filter(
           (item) =>

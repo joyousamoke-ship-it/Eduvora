@@ -1,7 +1,7 @@
 "use client";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
-import { use, useState } from "react";
+import { useState } from "react";
 import { createClient } from "@/app/lib/client";
 import { RegisterSchema } from "@/app/lib/validations/register";
 import { RegisterType } from "@/app/lib/validations/register";
@@ -145,7 +145,14 @@ async function handleRegister() {
 
         </div>
 
-        <form className="mt-6 space-y-4">
+        <form
+          className="mt-6 space-y-4"
+          noValidate
+          onSubmit={(e) => {
+            e.preventDefault();
+            handleRegister();
+          }}
+        >
 
           <input
             value={name}
@@ -206,8 +213,7 @@ async function handleRegister() {
 )}
           
           <button
-          onClick={handleRegister}
-            type="button"
+            type="submit"
             disabled={loading}
             className="w-full rounded-xl cursor-pointer bg-[#4F46E5] py-3 font-medium text-white transition disabled:opacity-50 flex items-center justify-center gap-2"
           > 
