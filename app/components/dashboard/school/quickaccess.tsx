@@ -21,13 +21,13 @@ export function QuickAccess({ schoolId }: { schoolId: string }) {
   };
 
   return (
-    <div className="rounded-3xl border border-slate-200 bg-white p-6">
+    <div className="rounded-3xl border border-slate-200 bg-white p-5 sm:p-6">
       <h3 className="text-lg font-semibold text-slate-900">Quick Actions</h3>
 
-      <div className="mt-6 flex flex-col gap-3">
+      <div className="mt-4 flex flex-col gap-3 sm:mt-6">
         <Dialog open={openDialog === "student"} onOpenChange={toggle("student")}>
           <DialogTrigger asChild>
-            <button type="button" className="rounded-2xl bg-indigo-600 px-4 py-3 font-medium text-white transition hover:opacity-90">
+            <button type="button" className="rounded-2xl bg-indigo-700 px-4 py-3 font-medium text-white transition hover:bg-indigo-800">
               Add Student
             </button>
           </DialogTrigger>

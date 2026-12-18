@@ -4,7 +4,7 @@ export default function Sidebar({ schoolName, schoolCode }: { schoolName: string
   return (
     <aside className="hidden lg:flex sticky top-0 z-30 h-screen w-72 flex-col border-r border-slate-200 bg-white">
       <div className="flex items-center gap-4 px-6 pt-8 pb-6">
-        <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-indigo-900 text-lg font-bold text-white shadow-sm">
+        <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-indigo-700 text-lg font-bold text-white shadow-sm">
           E
         </div>
         <div>
