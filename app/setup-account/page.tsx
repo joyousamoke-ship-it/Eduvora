@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
+import { Check } from "lucide-react";
 import { toast } from "sonner";
 import { createClient } from "../lib/client";
 import { createClasses } from "../actions/schoolSetup/addClasses";
@@ -11,9 +12,28 @@ const SCHOOL_CLASSES: Record<string, string[]> = {
   Primary: ["Primary 1", "Primary 2", "Primary 3", "Primary 4", "Primary 5", "Primary 6"],
   Secondary: ["JSS1", "JSS2", "JSS3", "SSS1", "SSS2", "SSS3"],
 };
+const STANDARD = Object.values(SCHOOL_CLASSES).flat();
 
 const toggle = (list: string[], item: string) =>
   list.includes(item) ? list.filter((x) => x !== item) : [...list, item];
+
+function Option({ label, selected, onClick }: { label: string; selected: boolean; onClick: () => void }) {
+  return (
+    <button
+      type="button"
+      aria-pressed={selected}
+      onClick={onClick}
+      className={`flex w-full cursor-pointer items-center justify-between gap-2 rounded-xl border px-4 py-3 text-left text-sm font-medium transition focus-visible:ring-2 focus-visible:ring-indigo-500 ${
+        selected
+          ? "border-indigo-700 bg-indigo-50 text-indigo-700"
+          : "border-slate-200 bg-white text-slate-700 hover:border-indigo-300 hover:bg-indigo-50/50"
+      }`}
+    >
+      {label}
+      {selected && <Check size={16} aria-hidden />}
+    </button>
+  );
+}
 
 export default function SetupAcc() {
   const [schoolTypes, setSchoolTypes] = useState<string[]>([]);
@@ -22,6 +42,7 @@ export default function SetupAcc() {
   const [loading, setLoading] = useState(false);
   const router = useRouter();
   const available = schoolTypes.flatMap((type) => SCHOOL_CLASSES[type]);
+  const custom = selected.filter((name) => !STANDARD.includes(name));
 
   // Finished schools leave this page. Login and ownership are checked in layout.tsx
   useEffect(() => {
@@ -43,7 +64,9 @@ export default function SetupAcc() {
   function addCustomClass() {
     const value = customClass.trim();
     if (!value) return;
-    if (!selected.includes(value)) setSelected((prev) => [...prev, value]);
+    if (!selected.some((name) => name.toLowerCase() === value.toLowerCase())) {
+      setSelected((prev) => [...prev, value]);
+    }
     setCustomClass("");
   }
 
@@ -65,36 +88,38 @@ export default function SetupAcc() {
   }
 
   return (
-    <div className="min-h-screen bg-indigo-50 flex justify-center px-4 py-12">
-      <div className="w-full max-w-3xl space-y-10">
-        <div className="text-center space-y-2">
-          <h1 className="text-3xl font-bold text-slate-900">Set Up Your School Account</h1>
-          <p className="text-slate-600">Configure classes and subjects before adding students and teachers</p>
+    <div className="min-h-screen bg-indigo-50 px-4 py-10 sm:py-12">
+      <div className="mx-auto w-full max-w-2xl space-y-6">
+        <div className="space-y-2 text-center">
+          <p className="text-sm font-medium text-indigo-700">Step 1 of 2</p>
+          <h1 className="text-2xl font-bold text-slate-900 sm:text-3xl">Set Up Your School</h1>
+          <p className="text-slate-600">Choose the classes your school has. You&apos;ll add subjects next.</p>
         </div>
 
-        <fieldset disabled={loading} className="space-y-10">
-          <section className="bg-white rounded-xl shadow p-6 space-y-4">
-            <h2 className="text-lg font-semibold text-slate-800">School Type</h2>
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+        <fieldset disabled={loading} className="min-w-0 space-y-6">
+          <section className="space-y-4 rounded-2xl bg-white p-5 shadow-sm sm:p-6">
+            <h2 className="text-lg font-semibold text-slate-900">School type</h2>
+            <div className="grid gap-3 sm:grid-cols-3">
               {Object.keys(SCHOOL_CLASSES).map((type) => (
-                <label key={type} className="flex items-center gap-2 p-3 border rounded-lg cursor-pointer hover:bg-indigo-50">
-                  <input type="checkbox" checked={schoolTypes.includes(type)} onChange={() => setSchoolTypes((prev) => toggle(prev, type))} />
-                  <span className="text-slate-700">{type}</span>
-                </label>
+                <Option key={type} label={type} selected={schoolTypes.includes(type)} onClick={() => setSchoolTypes((prev) => toggle(prev, type))} />
               ))}
             </div>
           </section>
 
-          <section className="bg-white rounded-xl shadow p-6 space-y-5">
-            <h2 className="text-lg font-semibold text-slate-800">Classes</h2>
+          <section className="space-y-5 rounded-2xl bg-white p-5 shadow-sm sm:p-6">
+            <div className="flex items-baseline justify-between gap-3">
+              <h2 className="text-lg font-semibold text-slate-900">Classes</h2>
+              <span className="text-sm text-slate-500">{selected.length} selected</span>
+            </div>
+
+            {available.length === 0 && (
+              <p className="text-sm text-slate-500">Pick a school type above, or add your own classes below.</p>
+            )}
 
             {available.length > 0 && (
-              <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
+              <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
                 {available.map((name) => (
-                  <label key={name} className="flex items-center gap-2 p-2 border rounded-lg hover:bg-indigo-50 cursor-pointer">
-                    <input type="checkbox" checked={selected.includes(name)} onChange={() => setSelected((prev) => toggle(prev, name))} />
-                    <span className="text-slate-700 text-sm">{name}</span>
-                  </label>
+                  <Option key={name} label={name} selected={selected.includes(name)} onClick={() => setSelected((prev) => toggle(prev, name))} />
                 ))}
               </div>
             )}
@@ -104,40 +129,45 @@ export default function SetupAcc() {
                 aria-label="Custom class name"
                 value={customClass}
                 onChange={(e) => setCustomClass(e.target.value)}
-                onKeyDown={(e) => e.key === "Enter" && addCustomClass()}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter") {
+                    e.preventDefault();
+                    addCustomClass();
+                  }
+                }}
                 placeholder="Add custom class"
-                className="min-w-0 flex-1 border rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                className="min-w-0 flex-1 rounded-xl border border-slate-200 px-4 py-3 text-sm outline-none placeholder:text-slate-400 focus:border-indigo-700 focus:ring-2 focus:ring-indigo-200"
               />
-              <button type="button" onClick={addCustomClass} className="bg-indigo-700 cursor-pointer text-white px-4 rounded-lg">
+              <button type="button" onClick={addCustomClass} className="cursor-pointer rounded-xl bg-indigo-700 px-5 text-sm font-medium text-white hover:bg-indigo-800">
                 Add
               </button>
             </div>
 
-            {selected.length > 0 && (
-              <div className="flex flex-wrap gap-2 pt-2">
-                {selected.map((item) => (
+            {custom.length > 0 && (
+              <div className="flex flex-wrap gap-2">
+                {custom.map((item) => (
                   <button
                     key={item}
                     type="button"
                     aria-label={`Remove ${item}`}
                     onClick={() => setSelected((prev) => toggle(prev, item))}
-                    className="px-3 py-1 text-sm cursor-pointer bg-indigo-100 text-indigo-700 rounded-full hover:bg-indigo-200"
+                    className="cursor-pointer rounded-full bg-indigo-100 px-3 py-1 text-sm text-indigo-700 hover:bg-indigo-200"
                   >
                     {item} ×
                   </button>
                 ))}
               </div>
             )}
-
-            <button
-              type="button"
-              onClick={handleSubmit}
-              disabled={loading || selected.length < 1}
-              className="w-full rounded-xl bg-indigo-700 py-3 font-semibold text-white disabled:opacity-50"
-            >
-              {loading ? "Submitting..." : "Submit"}
-            </button>
           </section>
+
+          <button
+            type="button"
+            onClick={handleSubmit}
+            disabled={loading || selected.length < 1}
+            className="w-full cursor-pointer rounded-xl bg-indigo-700 py-3.5 font-semibold text-white transition hover:bg-indigo-800 disabled:cursor-not-allowed disabled:opacity-50"
+          >
+            {loading ? "Saving..." : "Continue"}
+          </button>
         </fieldset>
       </div>
     </div>
