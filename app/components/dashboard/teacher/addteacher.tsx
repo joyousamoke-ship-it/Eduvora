@@ -5,7 +5,6 @@ import { useRouter } from "next/navigation";
 import { format } from "date-fns";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import {
   DropdownMenu,
   DropdownMenuCheckboxItem,
@@ -14,16 +13,12 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { DOBPicker } from "../dob";
 import { ClassSelect } from "../classselect";
+import { Field, FormSection, SubmitBar, inputClass } from "../field";
 import { createTeacher } from "@/app/actions/teachers/create-teacher";
 import { createClient } from "@/app/lib/client";
 
 const EMPTY = { fullName: "", className: "", email: "", password: "" };
-
-const FIELDS = [
-  { key: "fullName", label: "Teacher name", type: "text" },
-  { key: "email", label: "Teacher email", type: "email" },
-  { key: "password", label: "Teacher password (8+ characters)", type: "password" },
-] as const;
+const plainInput = inputClass.replace("mt-1.5 ", "");
 
 type SchoolClass = { name: string; subjects: string[] };
 
@@ -119,65 +114,75 @@ export default function AddTeachers({
 
   return (
     <form onSubmit={handleSubmit} aria-busy={loading} className="max-h-[70vh] overflow-y-auto p-1">
-      <fieldset disabled={loading} className="space-y-4">
-        {FIELDS.map((field) => (
-          <label key={field.key} className="block text-sm text-slate-700">
-            {field.label}
-            <span className="text-red-500"> *</span>
-            <Input
-              type={field.type}
-              required
-              minLength={field.key === "password" ? 8 : undefined}
-              value={values[field.key]}
-              onChange={(e) => update(field.key, e.target.value)}
-              className="mt-1"
+      <fieldset disabled={loading} className="min-w-0 space-y-6">
+        <FormSection title="Teacher details">
+          <Field label="Full name" required>
+            <input required value={values.fullName} onChange={(e) => update("fullName", e.target.value)} className={plainInput} />
+          </Field>
+          <Field label="Email" required>
+            <input type="email" required value={values.email} onChange={(e) => update("email", e.target.value)} className={plainInput} />
+          </Field>
+          <Field label="Password (8+ characters)" required>
+            <input type="password" required minLength={8} value={values.password} onChange={(e) => update("password", e.target.value)} className={plainInput} />
+          </Field>
+          <Field label="Date of birth">
+            <DOBPicker value={dob} onChange={setDob} />
+          </Field>
+        </FormSection>
+
+        <FormSection title="Teaching">
+          <Field label="Class" required>
+            <ClassSelect
+              value={values.className}
+              onChange={(value) => {
+                update("className", value);
+                setSubjects([]);
+              }}
+              classes={classes?.map((c) => c.name) ?? []}
+              placeholder={classPlaceholder}
             />
-          </label>
-        ))}
+          </Field>
+          {classError && (
+            <p role="alert" className="text-sm text-red-500">
+              Close this window and open it again to retry.
+            </p>
+          )}
 
-        <ClassSelect
-          value={values.className}
-          onChange={(value) => {
-            update("className", value);
-            setSubjects([]);
-          }}
-          classes={classes?.map((c) => c.name) ?? []}
-          placeholder={classPlaceholder}
-        />
-        {classError && (
-          <p role="alert" className="text-sm text-red-500">
-            Close this window and open it again to retry.
-          </p>
-        )}
+          <Field label="Subject(s)" required>
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button type="button" variant="outline" disabled={!available.length} className="w-full justify-start">
+                  <span className="truncate">{subjectLabel}</span>
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent className="max-h-60">
+                {available.map((name) => (
+                  <DropdownMenuCheckboxItem
+                    key={name}
+                    checked={subjects.includes(name)}
+                    onSelect={(e) => e.preventDefault()}
+                    onCheckedChange={(checked) =>
+                      setSubjects((prev) => (checked ? [...prev, name] : prev.filter((s) => s !== name)))
+                    }
+                  >
+                    {name}
+                  </DropdownMenuCheckboxItem>
+                ))}
+              </DropdownMenuContent>
+            </DropdownMenu>
+          </Field>
+        </FormSection>
 
-        <DropdownMenu>
-          <DropdownMenuTrigger asChild>
-            <Button type="button" variant="outline" disabled={!available.length} className="w-full justify-start font-normal">
-              <span className="truncate">{subjectLabel}</span>
-            </Button>
-          </DropdownMenuTrigger>
-          <DropdownMenuContent className="max-h-60">
-            {available.map((name) => (
-              <DropdownMenuCheckboxItem
-                key={name}
-                checked={subjects.includes(name)}
-                onSelect={(e) => e.preventDefault()}
-                onCheckedChange={(checked) =>
-                  setSubjects((prev) => (checked ? [...prev, name] : prev.filter((s) => s !== name)))
-                }
-              >
-                {name}
-              </DropdownMenuCheckboxItem>
-            ))}
-          </DropdownMenuContent>
-        </DropdownMenu>
-
-        <DOBPicker value={dob} onChange={setDob} />
-
-        <Button type="submit" disabled={!classes?.length} className="w-full bg-indigo-600 hover:bg-indigo-700">
-          {loading && <span className="h-4 w-4 animate-spin rounded-full border-2 border-white border-t-transparent" />}
-          {loading ? "Adding Teacher..." : "Add Teacher"}
-        </Button>
+        <SubmitBar>
+          <button
+            type="submit"
+            disabled={!classes?.length}
+            className="flex w-full items-center justify-center gap-2 rounded-xl bg-indigo-700 py-3 font-medium text-white transition hover:bg-indigo-800 disabled:cursor-not-allowed disabled:opacity-50"
+          >
+            {loading && <span className="h-4 w-4 animate-spin rounded-full border-2 border-white border-t-transparent" />}
+            {loading ? "Adding Teacher..." : "Add Teacher"}
+          </button>
+        </SubmitBar>
       </fieldset>
     </form>
   );

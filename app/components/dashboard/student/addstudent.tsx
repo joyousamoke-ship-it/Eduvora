@@ -6,19 +6,11 @@ import { toast } from "sonner";
 import { DOBPicker } from "../dob";
 import { GenderSelect } from "../gender";
 import { ClassSelect } from "../classselect";
+import { Field, FormSection, SubmitBar, inputClass } from "../field";
 import { createStudent } from "@/app/actions/students/create-students";
 import { createClient } from "@/app/lib/client";
 
 const EMPTY = { fullName: "", className: "", email: "", password: "", address: "", parent_name: "", parent_number: "" };
-
-const FIELDS: { key: keyof typeof EMPTY; label: string; type?: string; required?: boolean }[] = [
-  { key: "fullName", label: "Student name", required: true },
-  { key: "email", label: "Student email", type: "email", required: true },
-  { key: "password", label: "Student password (8+ characters)", type: "password", required: true },
-  { key: "address", label: "Home address" },
-  { key: "parent_name", label: "Parent name" },
-  { key: "parent_number", label: "Parent number", type: "tel" },
-];
 
 export default function AddStudents({
   schoolId,
@@ -99,45 +91,66 @@ export default function AddStudents({
 
   return (
     <form onSubmit={handleSubmit} aria-busy={loading} className="max-h-[70vh] overflow-y-auto p-1">
-      <fieldset disabled={loading} className="space-y-4">
-        {FIELDS.map((field) => (
-          <label key={field.key} className="block text-sm text-slate-700">
-            {field.label}
-            {field.required && <span className="text-red-500"> *</span>}
-            <input
-              type={field.type ?? "text"}
-              required={field.required}
-              minLength={field.key === "password" ? 8 : undefined}
-              value={values[field.key]}
-              onChange={(e) => update(field.key, e.target.value)}
-              className="mt-1 w-full border p-2 rounded user-invalid:border-red-500"
+      <fieldset disabled={loading} className="min-w-0 space-y-6">
+        <FormSection title="Student details">
+          <Field label="Full name" required>
+            <input required value={values.fullName} onChange={(e) => update("fullName", e.target.value)} className={inputClass.replace("mt-1.5 ", "")} />
+          </Field>
+          <Field label="Email" required>
+            <input type="email" required value={values.email} onChange={(e) => update("email", e.target.value)} className={inputClass.replace("mt-1.5 ", "")} />
+          </Field>
+          <Field label="Password (8+ characters)" required>
+            <input type="password" required minLength={8} value={values.password} onChange={(e) => update("password", e.target.value)} className={inputClass.replace("mt-1.5 ", "")} />
+          </Field>
+
+          <Field label="Class" required>
+            <ClassSelect
+              value={values.className}
+              onChange={(value) => update("className", value)}
+              classes={classes ?? []}
+              placeholder={classPlaceholder}
             />
-          </label>
-        ))}
+          </Field>
+          {classError && (
+            <p role="alert" className="text-sm text-red-500">
+              Close this window and open it again to retry.
+            </p>
+          )}
 
-        <ClassSelect
-          value={values.className}
-          onChange={(value) => update("className", value)}
-          classes={classes ?? []}
-          placeholder={classPlaceholder}
-        />
-        {classError && (
-          <p role="alert" className="text-sm text-red-500">
-            Close this window and open it again to retry.
-          </p>
-        )}
+          <div className="grid gap-4 sm:grid-cols-2">
+            <Field label="Gender">
+              <GenderSelect value={gender} onChange={setGender} />
+            </Field>
+            <Field label="Date of birth">
+              <DOBPicker value={dob} onChange={setDob} />
+            </Field>
+          </div>
+        </FormSection>
 
-        <GenderSelect value={gender} onChange={setGender} />
-        <DOBPicker value={dob} onChange={setDob} />
+        <FormSection title="Parent or guardian">
+          <div className="grid gap-4 sm:grid-cols-2">
+            <Field label="Parent name">
+              <input value={values.parent_name} onChange={(e) => update("parent_name", e.target.value)} className={inputClass.replace("mt-1.5 ", "")} />
+            </Field>
+            <Field label="Parent number">
+              <input type="tel" value={values.parent_number} onChange={(e) => update("parent_number", e.target.value)} className={inputClass.replace("mt-1.5 ", "")} />
+            </Field>
+          </div>
+          <Field label="Home address">
+            <input value={values.address} onChange={(e) => update("address", e.target.value)} className={inputClass.replace("mt-1.5 ", "")} />
+          </Field>
+        </FormSection>
 
-        <button
-          type="submit"
-          disabled={!classes?.length}
-          className="w-full bg-indigo-600 text-white p-2 rounded disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2"
-        >
-          {loading && <span className="h-4 w-4 animate-spin rounded-full border-2 border-white border-t-transparent" />}
-          {loading ? "Adding Student..." : "Add Student"}
-        </button>
+        <SubmitBar>
+          <button
+            type="submit"
+            disabled={!classes?.length}
+            className="flex w-full items-center justify-center gap-2 rounded-xl bg-indigo-700 py-3 font-medium text-white transition hover:bg-indigo-800 disabled:cursor-not-allowed disabled:opacity-50"
+          >
+            {loading && <span className="h-4 w-4 animate-spin rounded-full border-2 border-white border-t-transparent" />}
+            {loading ? "Adding Student..." : "Add Student"}
+          </button>
+        </SubmitBar>
       </fieldset>
     </form>
   );
