@@ -40,7 +40,7 @@ export default function Menubar({ schoolName, schoolCode }: { schoolName: string
       >
         <div className="flex items-center justify-between px-6 pt-8 pb-6">
           <div className="flex items-center gap-4">
-            <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-indigo-600 text-lg font-bold text-white">
+            <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-indigo-700 text-lg font-bold text-white">
               E
             </div>
             <div>
