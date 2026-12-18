@@ -1,19 +1,15 @@
 import { redirect } from "next/navigation";
-import { createClient } from "../lib/supabase/server";
-import { getSchool } from "../lib/db/schooldata";
+import { getRole, homeFor } from "../lib/db/role";
 
 export default async function SetupLayout({
   children,
 }: {
   children: React.ReactNode;
 }) {
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const { user, role } = await getRole();
 
   if (!user) redirect("/login");
-  if (!(await getSchool())) redirect("/no-access");
+  if (role !== "school") redirect(homeFor(role));
 
   return <>{children}</>;
 }

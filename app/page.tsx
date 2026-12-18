@@ -1,26 +1,21 @@
-import Image from "next/image";
 import { Header } from "./components/header";
 import Hero from "./components/hero";
 import Footer from "./components/footer";
 import { redirect } from "next/navigation";
-import { createClient } from "./lib/supabase/server";
+import { getRole, homeFor } from "./lib/db/role";
 
 export default async function Home() {
-    const supabase = await createClient();
-  
-    const {
-      data: { user },
-    } = await supabase.auth.getUser();
-  
-    if (user) {
-      redirect("/dashboard");
-    }
-  
+  const { user, role } = await getRole();
+
+  if (user) {
+    redirect(homeFor(role));
+  }
+
   return (
     <div className="">
-<Header />
-<Hero />
-<Footer />
+      <Header />
+      <Hero />
+      <Footer />
     </div>
   );
 }
