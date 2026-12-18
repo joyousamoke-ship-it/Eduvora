@@ -1,6 +1,7 @@
 import Sidebar from "../components/dashboard/sidebar";
 import { redirect } from "next/navigation";
 import { createClient } from "../lib/supabase/server";
+import { getRole, homeFor } from "../lib/db/role";
 import Header from "../components/dashboard/header";
 
 export default async function DashboardLayout({
@@ -8,13 +9,12 @@ export default async function DashboardLayout({
 }: {
   children: React.ReactNode;
 }) {
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-
+  const { user, role } = await getRole();
   if (!user) redirect("/login");
+  // Teachers and students have their own pages
+  if (role !== "school") redirect(homeFor(role));
 
+  const supabase = await createClient();
   const { data: school, error } = await supabase
     .from("schools")
     .select("*")
